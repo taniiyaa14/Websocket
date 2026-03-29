@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat App</title>
+</head>
+<body>
+    <h3>Group Name: {{ groupName }}</h3>
+    <textarea cols="200" rows="30" id="display-data">
+        {% for i in chat %}
+            {{ i.user }} : {{ i.desc }}
+        {% endfor %}
+    </textarea><br><br>
+    <input type="text" id="input-data" style="width: 500px;height:50px;"><br><br>
+    <input type="submit" id="submit-data">
+
+    {{ groupName | json_script:"groupname" }}
+    <script>
+        const group = JSON.parse(document.getElementById("groupname").textContent)
+        var ws=new WebSocket("ws://" + window.location.host + "/ws/sc/" + group + "/")
+        ws.onopen=function(event){
+            console.log("Websocket is connected!",event)
+        }
+        ws.onmessage=function(event){
+            console.log("Message received..",event["data"])
+            const myData = JSON.parse(event["data"])
+            console.log(myData.msg)
+            document.getElementById("display-data").value +=(myData.user + ": " + myData.msg + '\n')
+        }
+        ws.onclose=function(event){
+            console.error("Websocket Disconnected..!",event)
+        }
+
+        document.getElementById("submit-data").onclick=function(){
+            const myData = document.getElementById("input-data")
+            console.log(myData.value)
+            ws.send(JSON.stringify({"msg":myData.value}))
+            myData.value=""
+        }
+    </script>
+</body>
+</html>
